@@ -4,9 +4,16 @@
   "private": true,
   "type": "module",
   "main": "main.cjs",
+  "imports": {
+    "#camera": {
+      "site": "./src/no-camera.ts",
+      "default": "./src/camera.ts"
+    }
+  },
   "scripts": {
     "start": "pnpm build && electron .",
     "build": "esbuild src/app.ts src/app.css --bundle --format=esm --outdir=dist --loader:.woff2=file --log-level=warning",
+    "site": "esbuild src/app.ts src/app.css --bundle --format=esm --outdir=docs/dist --loader:.woff2=file --log-level=warning --conditions=site && cp index.html docs/index.html",
     "record": "pnpm build && electron tools/record.cjs",
     "preview":"python3 -m http.server 4173 --bind 127.0.0.1",
     "test": "node --test",

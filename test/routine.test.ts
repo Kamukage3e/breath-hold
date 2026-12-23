@@ -1,6 +1,33 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Routine, SETTLE_US } from "../src/routine.ts";
+import { Routine, SETTLE_US, STEADY_US, SteadyCheck } from "../src/routine.ts";
+
+test("the break starts only after the reading has been steady without a gap", () => {
+  const check = new SteadyCheck();
+  assert.equal(check.push(false, 0), false);
+  assert.equal(check.push(true, 10), false);
+  assert.equal(check.push(true, 10 + STEADY_US - 1), false);
+  assert.equal(check.push(false, 10 + STEADY_US), false);
+  assert.equal(check.leftUs, STEADY_US);
+  const again = 20 + STEADY_US;
+  check.push(true, again);
+  assert.equal(check.push(true, again + STEADY_US), true);
+});
+
+test("once the check has passed, losing the reading does not bring it back", () => {
+  const check = new SteadyCheck();
+  check.push(true, 0);
+  check.push(true, STEADY_US);
+  assert.equal(check.push(false, STEADY_US + 1), true);
+});
+
+test("there is time to get into the first hold after the check", () => {
+  const r = new Routine(POSES);
+  r.begin(100);
+  assert.equal(r.breath(100 + SETTLE_US - 1), false);
+  assert.equal(r.breath(100 + SETTLE_US), true);
+  assert.equal(r.index, 0);
+});
 
 const POSES = [
   { name: "First", how: "Do this.", breaths: 2 },

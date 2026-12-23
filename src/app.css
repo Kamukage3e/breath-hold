@@ -92,10 +92,15 @@ button {
   font: inherit;
   font-weight: 650;
   cursor: pointer;
-  transition: background-color var(--normal) var(--ease), color var(--normal) var(--ease), transform var(--quick) var(--ease);
+  transition: transform var(--quick) var(--ease);
 }
 button:disabled { opacity: 0.55; cursor: not-allowed; pointer-events: none; }
-button:hover { background: var(--pine); color: var(--mist); }
+/* Colours fade only on hover: app.ts picks the main button at load, and that swap must not be seen. */
+button:hover {
+  background: var(--pine);
+  color: var(--mist);
+  transition: background-color var(--normal) var(--ease), color var(--normal) var(--ease), transform var(--quick) var(--ease);
+}
 button.primary { background: var(--pine); color: var(--mist); }
 button.primary:hover { background: var(--marigold); color: var(--pine); }
 button:active { transform: scale(0.98); }
@@ -103,11 +108,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--pine); outl
 
 @media (max-width: 560px) {
   .hold { grid-template-columns: minmax(0, 1fr); }
-  .left { justify-items: start; }
+  .left { justify-items: start; margin-block: 16px 8px; }
   #progress { gap: 12px; }
   #progress li { gap: 4px; }
   #progress i { width: 10px; height: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  button, #progress i { transition: none; }
+  button, button:hover, #progress i { transition: none; }
 }

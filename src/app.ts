@@ -1,6 +1,6 @@
 import { BreathCounter, type TraceSample } from "./breaths.ts";
-import { cameraSource } from "./camera.ts";
-import { DESK_BREAK, Routine } from "./routine.ts";
+import { cameraSource } from "#camera";
+import { DESK_BREAK, Routine, SteadyCheck } from "./routine.ts";
 import { simulatedSample, simulatedSource, type BreathSource } from "./source.ts";
 
 const VISIBLE_US = 20_000_000;
@@ -22,6 +22,7 @@ type Break = Wave & {
   source: BreathSource;
   counter: BreathCounter;
   routine: Routine;
+  check: SteadyCheck;
   breaths: number;
   stable: boolean;
   hint: string;
@@ -43,18 +44,21 @@ for (let ms = 0; ms <= VISIBLE_US / 1000; ms += 33) {
 
 function status(b: Break): string {
   if (b.hint) return b.hint;
-  if (!b.stable) return b.breaths === 0 ? "Finding your breathing. Sit still and face the camera." : "Lost your breathing. Hold still, the count is waiting.";
+  if (b.check.leftUs > 0) return b.stable ? "Found it. Stay still." : "Looking for your breathing. This can take 40 seconds or more.";
+  if (!b.stable) return "Lost your breathing. Hold still, the count is waiting.";
   return b.routine.settling(b.nowUs) ? "Move into position." : "Breathe normally.";
 }
 
 function render(b: Break): void {
   const { pose, poses, index, counted } = b.routine;
   if (!pose) return;
-  const left = pose.breaths - counted;
-  text("pose", pose.name);
-  text("how", pose.how);
+  const checking = b.check.leftUs > 0;
+  const left = checking ? Math.ceil(b.check.leftUs / 1_000_000) : pose.breaths - counted;
+  text("pose", checking ? "First, sit still" : pose.name);
+  text("how", checking ? "Sit tall and face a light, with your chest in view. The first stretch comes next." : pose.how);
   text("left", String(left));
-  text("unit", left === 1 ? "breath left" : "breaths left");
+  text("unit", checking ? "steady seconds to go" : left === 1 ? "breath left" : "breaths left");
+  byId("skip", HTMLButtonElement).hidden = checking;
   text("status", status(b));
   const items = poses.map((p, i) => {
     const li = document.createElement("li");
@@ -129,7 +133,9 @@ function onSample(b: Break, sample: TraceSample): void {
   b.stable = sample.stable;
   b.trace.push(sample);
   while (b.trace[0] && b.trace[0].timeUs < b.nowUs - VISIBLE_US) b.trace.shift();
-  if (b.counter.push(sample) && b.routine.breath(sample.timeUs)) {
+  const waiting = b.check.leftUs > 0;
+  if (b.check.push(sample.stable, sample.timeUs) && waiting) b.routine.begin(sample.timeUs);
+  if (b.counter.push(sample) && b.check.leftUs === 0 && b.routine.breath(sample.timeUs)) {
     b.breaths++;
     b.marks.add(sample.timeUs);
   }
@@ -142,6 +148,7 @@ async function begin(source: BreathSource, simulated: boolean): Promise<void> {
     source,
     counter: new BreathCounter(),
     routine: new Routine(DESK_BREAK),
+    check: new SteadyCheck(),
     trace: [],
     marks: new Set(),
     breaths: 0,
@@ -174,6 +181,9 @@ async function cameraFailed(reason: string): Promise<void> {
   });
 }
 
+// In a browser only the simulation can run, so it is the main button there.
+byId("use-camera", HTMLButtonElement).classList.toggle("primary", cameraSource !== undefined);
+byId("simulate", HTMLButtonElement).classList.toggle("primary", cameraSource === undefined);
 byId("simulate", HTMLButtonElement).addEventListener("click", () => void begin(simulatedSource(), true));
 
 byId("use-camera", HTMLButtonElement).addEventListener("click", () => {

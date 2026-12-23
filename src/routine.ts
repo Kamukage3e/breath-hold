@@ -11,6 +11,24 @@ export const DESK_BREAK: Pose[] = [
   { name: "Tall seat", how: "Rest your hands on your legs and sit tall.", breaths: 5 },
 ];
 
+/** How long the reading must stay steady before the first hold. */
+export const STEADY_US = 3_000_000;
+
+/** Holds the break back until breathing can be read, so nobody has to stretch and search at the same time. */
+export class SteadyCheck {
+  leftUs = STEADY_US;
+  #sinceUs: number | undefined;
+
+  /** Returns true once the reading has been steady for long enough, and from then on. */
+  push(stable: boolean, nowUs: number): boolean {
+    if (this.leftUs === 0) return true;
+    if (stable) this.#sinceUs ??= nowUs;
+    else this.#sinceUs = undefined;
+    this.leftUs = Math.max(0, STEADY_US - (nowUs - (this.#sinceUs ?? nowUs)));
+    return this.leftUs === 0;
+  }
+}
+
 export class Routine {
   readonly poses: readonly Pose[];
   index = 0;
@@ -23,6 +41,11 @@ export class Routine {
 
   get pose(): Pose | undefined {
     return this.poses[this.index];
+  }
+
+  /** Gives time to get into the first hold. */
+  begin(nowUs: number): void {
+    this.#countFromUs = nowUs + SETTLE_US;
   }
 
   settling(nowUs: number): boolean {

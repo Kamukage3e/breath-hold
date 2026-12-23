@@ -22,7 +22,7 @@ pnpm start
 
 The first start downloads Electron. Choose **Use my camera**, paste your key and sit so that your face and chest are in view.
 
-To try the app without a camera or key, choose **Try with simulated breathing**. That also works in a browser: run `pnpm build && pnpm preview` (needs Python 3) and open http://127.0.0.1:4173.
+To try the app without a camera or key, choose **Try with simulated breathing**, or open https://kamukage3e.github.io/breath-hold/. That page is the `docs/` folder. `pnpm site` rebuilds it without Presage's kit, which runs only in the desktop app and is not ours to publish.
 
 ## How the camera is used
 
@@ -33,6 +33,8 @@ To try the app without a camera or key, choose **Try with simulated breathing**.
 ## How a breath is counted
 
 `src/breaths.ts` follows the breathing trace and counts one breath each time the trace turns from out to in. Small wobbles are ignored: a turn must be at least 35% of the recent breath height, and two breaths must be at least 1.5 seconds apart. Samples marked as unstable are not counted.
+
+The first hold starts only after the reading has been steady for three seconds in a row (`SteadyCheck` in `src/routine.ts`). In our one camera test the first steady reading took 39 seconds, so the app waits with you instead of asking you to stretch while it searches.
 
 ## Recording a demo
 
