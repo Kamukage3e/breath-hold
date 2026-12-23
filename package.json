@@ -1,0 +1,28 @@
+{
+  "name": "breath-hold",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "pnpm build && electron .",
+    "build": "esbuild src/app.ts src/app.css --bundle --format=esm --outdir=dist --loader:.woff2=file --log-level=warning",
+    "record": "pnpm build && electron tools/record.cjs",
+    "preview":"python3 -m http.server 4173 --bind 127.0.0.1",
+    "test": "node --test",
+    "types": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=24.12"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "5.3.0",
+    "@smartspectra/node-sdk": "3.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "24",
+    "electron": "43.8.13",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  }
+}
